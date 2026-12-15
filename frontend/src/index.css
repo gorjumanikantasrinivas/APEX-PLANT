@@ -1,0 +1,95 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-obsidian: #090a0d;
+  --surface-1: #101217;
+  --surface-2: #151820;
+  --border-hairline: rgba(255, 255, 255, 0.08);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--bg-obsidian);
+  color: #f4f4f5;
+  font-family: "Inter", system-ui, -apple-system, sans-serif;
+  overflow-x: hidden;
+}
+
+.font-display {
+  font-family: "Space Grotesk", "Inter", system-ui, sans-serif;
+}
+
+.font-mono-num {
+  font-family: "JetBrains Mono", monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Architectural industrial surface — crisp hairline, zero cheap neon glow */
+.surface-card {
+  background: linear-gradient(180deg, rgba(20, 22, 29, 0.94) 0%, rgba(14, 16, 21, 0.98) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 18px 45px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.surface-subtle {
+  background: rgba(18, 20, 26, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+/* Subtle architectural floor grid */
+.arch-grid {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+/* Machine telemetry vibration states (60fps transforms) */
+@keyframes jitterWatch {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  25% { transform: translate3d(1px, -0.7px, 0); }
+  50% { transform: translate3d(-1px, 0.7px, 0); }
+  75% { transform: translate3d(0.7px, 0.8px, 0); }
+}
+
+@keyframes shakeWarning {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  25% { transform: translate3d(-2px, 1.2px, 0) rotate(-0.4deg); }
+  50% { transform: translate3d(2.2px, -1.2px, 0) rotate(0.4deg); }
+  75% { transform: translate3d(-1.5px, -1.2px, 0) rotate(-0.3deg); }
+}
+
+@keyframes shakeCritical {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  20% { transform: translate3d(-3.5px, 2px, 0) rotate(-0.9deg); }
+  40% { transform: translate3d(3.5px, -2px, 0) rotate(0.9deg); }
+  60% { transform: translate3d(-3px, -1.5px, 0) rotate(-0.7deg); }
+  80% { transform: translate3d(3px, 2px, 0) rotate(0.7deg); }
+}
+
+@keyframes beltScroll {
+  0% { stroke-dashoffset: 0; }
+  100% { stroke-dashoffset: -28; }
+}
+
+@keyframes vignettePulse {
+  0%, 100% { box-shadow: inset 0 0 60px rgba(239, 68, 68, 0.08); }
+  50% { box-shadow: inset 0 0 110px rgba(239, 68, 68, 0.22); }
+}
+
+.anim-watch { animation: jitterWatch 0.14s infinite linear; }
+.anim-warning { animation: shakeWarning 0.12s infinite linear; }
+.anim-critical { animation: shakeCritical 0.09s infinite linear; }
+.anim-belt { animation: beltScroll 0.85s infinite linear; }
+.anim-belt-slow { animation: beltScroll 2.2s infinite linear; }
+.critical-vignette { animation: vignettePulse 1.8s infinite ease-in-out; }
+
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: #090a0d; }
+::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.14); border-radius: 999px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.28); }

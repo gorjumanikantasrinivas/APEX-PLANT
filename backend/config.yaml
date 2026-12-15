@@ -1,0 +1,77 @@
+plant:
+  name: "Apex Precision Plant #04"
+  location: "Pune Industrial Corridor"
+  timezone: "Asia/Kolkata"
+  latitude: 18.5204
+  longitude: 73.8567
+  seed: 42
+  days_history: 75
+  sensor_interval_minutes: 5
+  lines:
+    - id: "L1"
+      name: "Line 1 · Heavy Stamping"
+      product: "EV Battery Tray"
+      target_units_per_hour: 120
+      required_headcount: 5
+      required_skilled: 3
+      process_type: "Hydraulic Press"
+    - id: "L2"
+      name: "Line 2 · CNC Machining"
+      product: "Motor Housing"
+      target_units_per_hour: 95
+      required_headcount: 5
+      required_skilled: 3
+      process_type: "5-Axis CNC"
+    - id: "L3"
+      name: "Line 3 · Precision Assembly"
+      product: "Power Inverter Module"
+      target_units_per_hour: 110
+      required_headcount: 5
+      required_skilled: 3
+      process_type: "Auto-Packer & Press"
+    - id: "L4"
+      name: "Line 4 · Thermal Cure & QC"
+      product: "Stator Core Pack"
+      target_units_per_hour: 100
+      required_headcount: 4
+      required_skilled: 2
+      process_type: "Thermal Curing Oven"
+
+financials:
+  currency: "INR"
+  default_margin_per_unit_inr: 880
+  overtime_cost_per_hour_inr: 4500
+  scrap_cost_per_unit_inr: 340
+  default_late_penalty_per_day_inr: 55000
+  downtime_restart_cost_inr: 18000
+  expedite_material_cost_inr: 28000
+  standby_swap_cost_inr: 15000
+  line_transfer_setup_cost_inr: 12000
+
+risk:
+  prediction_horizon_hours: 12
+  watch_threshold: 0.30
+  warning_threshold: 0.60
+  critical_threshold: 0.80
+  compound_uplift_alpha: 0.24
+  compound_min_factors: 2
+  static_thresholds:
+    temperature_c: 86.0
+    vibration_rms: 5.8
+    motor_current_a: 26.5
+    pressure_bar: 135.0
+
+escalation:
+  levels:
+    - level: 1
+      role: "Supervisor"
+      title: "L1 Shift Supervisor"
+      sla_minutes: 10
+    - level: 2
+      role: "Maintenance"
+      title: "L2 Maintenance Lead"
+      sla_minutes: 15
+    - level: 3
+      role: "Manager"
+      title: "L3 Plant Manager"
+      sla_minutes: 20
