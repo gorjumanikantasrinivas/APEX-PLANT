@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { Mic, Send, Terminal, X } from "lucide-react";
+import { authFetch } from "../apiClient";
 import { UserRole } from "../types";
 
 interface Props {
@@ -51,7 +52,7 @@ export const AskAI: React.FC<Props> = ({ open, role, onClose }) => {
     setLoading(true);
     setAnswer("");
     try {
-      const res = await fetch("/api/ask", {
+      const res = await authFetch("/api/ask", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ question: clean, role, use_live_llm: true }),

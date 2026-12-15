@@ -10,12 +10,23 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi import Depends, FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
+from backend.auth import (
+    authenticate_user,
+    create_access_token,
+    init_auth_db,
+    register_user,
+    require_auth,
+    verify_access_token,
+)
+from backend.data_gen import generate_all
 from backend.llm_layer import answer_question, explain_alert, parse_operator_note
-from backend.risk_engine import DB_PATH, RiskEngineService, train_and_evaluate
+from backend.risk_engine import DB_PATH, MODEL_PATH, RiskEngineService, train_and_evaluate
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 
@@ -76,6 +87,18 @@ class PredictRequest(BaseModel):
     defect_rate_pct: float = 1.3
     tool_wear_index: float = 0.25
     role: str = "Manager"
+
+
+class LoginRequest(BaseModel):
+    username: str
+    password: str
+
+
+class RegisterRequest(BaseModel):
+    username: str
+    password: str
+    role: str = "Supervisor"
+    display_name: str | None = None
 
 
 class PlantSimulationManager:
@@ -267,6 +290,11 @@ async def _clock_loop() -> None:
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     global engine_service, sim_manager, bg_task
+    init_auth_db()
+    if not DB_PATH.exists():
+        generate_all(DB_PATH)
+    if not MODEL_PATH.exists():
+        train_and_evaluate(DB_PATH, force=True)
     engine_service = RiskEngineService()
     sim_manager = PlantSimulationManager(engine_service)
     bg_task = asyncio.create_task(_clock_loop())
@@ -285,6 +313,45 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+PUBLIC_API_PATHS = {"/api/health", "/api/auth/login", "/api/auth/register"}
+
+
+@app.middleware("http")
+async def auth_middleware(request: Request, call_next):
+    path = request.url.path
+    if request.method == "OPTIONS" or not path.startswith("/api") or path in PUBLIC_API_PATHS:
+        return await call_next(request)
+    try:
+        user = require_auth(request)
+        request.state.user = user
+    except HTTPException as exc:
+        return JSONResponse(status_code=exc.status_code, content={"detail": exc.detail})
+    return await call_next(request)
+
+
+@app.post("/api/auth/login")
+def login_endpoint(body: LoginRequest) -> dict[str, Any]:
+    user = authenticate_user(body.username, body.password)
+    if not user:
+        raise HTTPException(status_code=401, detail="Invalid username or password")
+    token = create_access_token(user["username"], user["role"], user["display_name"])
+    return {"access_token": token, "token_type": "bearer", "user": user}
+
+
+@app.post("/api/auth/register")
+def register_endpoint(body: RegisterRequest) -> dict[str, Any]:
+    try:
+        user = register_user(body.username, body.password, body.role, body.display_name)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    token = create_access_token(user["username"], user["role"], user["display_name"])
+    return {"access_token": token, "token_type": "bearer", "user": user}
+
+
+@app.get("/api/auth/me")
+def me_endpoint(user: dict[str, Any] = Depends(require_auth)) -> dict[str, Any]:
+    return {"user": user}
 
 
 @app.get("/api/health")
@@ -524,6 +591,10 @@ def predict_custom_endpoint(body: PredictRequest) -> dict[str, Any]:
 
 @app.websocket("/ws/stream")
 async def websocket_stream(ws: WebSocket) -> None:
+    token = ws.query_params.get("token", "")
+    if not verify_access_token(token):
+        await ws.close(code=1008)
+        return
     await ws.accept()
     assert sim_manager is not None
     sim_manager.clients.add(ws)
@@ -543,3 +614,24 @@ async def websocket_stream(ws: WebSocket) -> None:
         sim_manager.clients.discard(ws)
     except Exception:
         sim_manager.clients.discard(ws)
+
+
+# Single-origin production SPA serving (when frontend/dist exists)
+FRONTEND_DIST = ROOT_DIR / "frontend" / "dist"
+if (FRONTEND_DIST / "index.html").exists():
+    assets_dir = FRONTEND_DIST / "assets"
+    if assets_dir.exists():
+        app.mount("/assets", StaticFiles(directory=str(assets_dir)), name="assets")
+
+    @app.get("/")
+    def serve_root():
+        return FileResponse(str(FRONTEND_DIST / "index.html"))
+
+    @app.get("/{full_path:path}")
+    def serve_spa(full_path: str):
+        if full_path.startswith("api/") or full_path == "api":
+            raise HTTPException(status_code=404, detail="API endpoint not found")
+        candidate = FRONTEND_DIST / full_path
+        if full_path and candidate.is_file():
+            return FileResponse(str(candidate))
+        return FileResponse(str(FRONTEND_DIST / "index.html"))

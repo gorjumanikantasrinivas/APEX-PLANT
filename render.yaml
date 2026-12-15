@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: apex-plant-ews
+    runtime: docker
+    plan: free
+    envVars:
+      - key: AUTH_SECRET
+        generateValue: true
+      - key: AUTH_DEFAULT_PASSWORD
+        value: Apex@2026
+      - key: OPENROUTER_API_KEY
+        sync: false

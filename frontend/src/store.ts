@@ -1,5 +1,14 @@
 import { create } from "zustand";
 import {
+  AuthUser,
+  authFetch,
+  clearAuthSession,
+  getAuthToken,
+  getStoredUser,
+  registerUnauthorizedHandler,
+  setAuthSession,
+} from "./apiClient";
+import {
   AlertItem,
   PlantState,
   SensorChartData,
@@ -10,6 +19,8 @@ import {
 } from "./types";
 
 interface AppStore {
+  authToken: string | null;
+  authUser: AuthUser | null;
   state: PlantState | null;
   timeline: TimelinePoint[];
   role: UserRole;
@@ -26,6 +37,8 @@ interface AppStore {
   spotlightBacktest: boolean;
   wsConnected: boolean;
 
+  loginSuccess: (token: string, user: AuthUser) => void;
+  logout: () => void;
   setRole: (role: UserRole) => void;
   setAskOpen: (open: boolean) => void;
   toggleSound: () => void;
@@ -65,10 +78,22 @@ function playBeep() {
   }
 }
 
-export const usePlantStore = create<AppStore>((set, get) => ({
+export const usePlantStore = create<AppStore>((set, get) => {
+  registerUnauthorizedHandler(() => {
+    if (wsInstance) {
+      wsInstance.close();
+      wsInstance = null;
+    }
+    set({ authToken: null, authUser: null, state: null, wsConnected: false });
+  });
+
+  const initialUser = getStoredUser();
+  return {
+  authToken: getAuthToken(),
+  authUser: initialUser,
   state: null,
   timeline: [],
-  role: "Manager",
+  role: initialUser?.role || "Manager",
   selectedAlertId: null,
   alertDetail: null,
   sensorChart: null,
@@ -81,6 +106,27 @@ export const usePlantStore = create<AppStore>((set, get) => ({
   demoCaption: "",
   spotlightBacktest: false,
   wsConnected: false,
+
+  loginSuccess: (token, user) => {
+    setAuthSession(token, user);
+    set({ authToken: token, authUser: user, role: user.role });
+  },
+
+  logout: () => {
+    clearAuthSession();
+    if (wsInstance) {
+      wsInstance.close();
+      wsInstance = null;
+    }
+    set({
+      authToken: null,
+      authUser: null,
+      state: null,
+      selectedAlertId: null,
+      alertDetail: null,
+      wsConnected: false,
+    });
+  },
 
   setRole: (role) => {
     set({ role });
@@ -107,9 +153,11 @@ export const usePlantStore = create<AppStore>((set, get) => ({
   dismissToast: (id) => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),
 
   connectSocket: () => {
+    const token = get().authToken;
+    if (!token) return;
     if (wsInstance && wsInstance.readyState <= WebSocket.OPEN) return;
     const proto = window.location.protocol === "https:" ? "wss" : "ws";
-    const url = `${proto}://${window.location.host}/ws/stream`;
+    const url = `${proto}://${window.location.host}/ws/stream?token=${encodeURIComponent(token)}`;
     const ws = new WebSocket(url);
     wsInstance = ws;
 
@@ -162,7 +210,7 @@ export const usePlantStore = create<AppStore>((set, get) => ({
   fetchState: async (simIndex) => {
     const q = new URLSearchParams({ role: get().role });
     if (simIndex !== undefined) q.set("sim_index", String(simIndex));
-    const res = await fetch(`/api/state?${q.toString()}`);
+    const res = await authFetch(`/api/state?${q.toString()}`);
     if (res.ok) {
       const data = (await res.json()) as PlantState;
       set({ state: data });
@@ -170,7 +218,7 @@ export const usePlantStore = create<AppStore>((set, get) => ({
   },
 
   fetchTimeline: async () => {
-    const res = await fetch("/api/timeline");
+    const res = await authFetch("/api/timeline");
     if (res.ok) {
       const data = await res.json();
       set({ timeline: data.timeline || [] });
@@ -179,7 +227,7 @@ export const usePlantStore = create<AppStore>((set, get) => ({
 
   openAlertDrawer: async (alertId) => {
     set({ selectedAlertId: alertId, whatIfPreview: null });
-    const res = await fetch(`/api/alerts/${encodeURIComponent(alertId)}?role=${encodeURIComponent(get().role)}`);
+    const res = await authFetch(`/api/alerts/${encodeURIComponent(alertId)}?role=${encodeURIComponent(get().role)}`);
     if (res.ok) {
       const data = await res.json();
       set({ alertDetail: data.alert, sensorChart: data.sensor_chart });
@@ -189,7 +237,7 @@ export const usePlantStore = create<AppStore>((set, get) => ({
   closeAlertDrawer: () => set({ selectedAlertId: null, alertDetail: null, sensorChart: null, whatIfPreview: null }),
 
   alertAction: async (alertId, action, payload = {}) => {
-    const res = await fetch(`/api/alerts/${encodeURIComponent(alertId)}/${action}`, {
+    const res = await authFetch(`/api/alerts/${encodeURIComponent(alertId)}/${action}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ actor: get().role, role: get().role, ...payload }),
@@ -211,7 +259,7 @@ export const usePlantStore = create<AppStore>((set, get) => ({
   },
 
   previewWhatIf: async (actionType, lineId = "L3", targetLine = "L2", orderId = "ORD-8803") => {
-    const res = await fetch("/api/whatif", {
+    const res = await authFetch("/api/whatif", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action_type: actionType, line_id: lineId, target_line: targetLine, order_id: orderId }),
@@ -223,7 +271,7 @@ export const usePlantStore = create<AppStore>((set, get) => ({
   },
 
   applyWhatIf: async (actionType, lineId = "L3", targetLine = "L2", orderId = "ORD-8803") => {
-    const res = await fetch("/api/whatif/apply", {
+    const res = await authFetch("/api/whatif/apply", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action_type: actionType, line_id: lineId, target_line: targetLine, order_id: orderId }),
@@ -246,7 +294,7 @@ export const usePlantStore = create<AppStore>((set, get) => ({
   },
 
   setClock: async (opts) => {
-    const res = await fetch("/api/clock", {
+    const res = await authFetch("/api/clock", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(opts),
@@ -258,7 +306,7 @@ export const usePlantStore = create<AppStore>((set, get) => ({
   },
 
   triggerScenario: async (scenario, simStep, reset = false) => {
-    const res = await fetch("/api/scenario/trigger", {
+    const res = await authFetch("/api/scenario/trigger", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ scenario, sim_step: simStep, reset }),
@@ -276,4 +324,5 @@ export const usePlantStore = create<AppStore>((set, get) => ({
 
   setDemoState: (demoActive, demoStep, demoCaption, spotlightBacktest = false) =>
     set({ demoActive, demoStep, demoCaption, spotlightBacktest }),
-}));
+};
+});

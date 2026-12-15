@@ -4,6 +4,7 @@ import {
   ArrowDownRight,
   ChevronDown,
   FastForward,
+  LogOut,
   Pause,
   Play,
   RotateCcw,
@@ -15,6 +16,7 @@ import { AlertDrawer } from "./components/AlertDrawer";
 import { AlertFeed } from "./components/AlertFeed";
 import { AskAI } from "./components/AskAI";
 import { Hero3DPlant } from "./components/Hero3DPlant";
+import { LoginGate } from "./components/LoginGate";
 import { PredictDashboard } from "./components/PredictDashboard";
 import { RoleViews } from "./components/RoleViews";
 import { Twin } from "./components/Twin";
@@ -115,6 +117,8 @@ function useCountUp(target: number, durationMs = 420): number {
 
 export default function App() {
   const {
+    authToken,
+    authUser,
     state,
     timeline,
     role,
@@ -130,6 +134,8 @@ export default function App() {
     demoCaption,
     spotlightBacktest,
     wsConnected,
+    loginSuccess,
+    logout,
     setRole,
     setAskOpen,
     toggleSound,
@@ -150,10 +156,11 @@ export default function App() {
   const demoTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
+    if (!authToken) return;
     void fetchState(72);
     void fetchTimeline();
     connectSocket();
-  }, [connectSocket, fetchState, fetchTimeline]);
+  }, [authToken, connectSocket, fetchState, fetchTimeline]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -210,6 +217,10 @@ export default function App() {
       document.getElementById("operations")?.scrollIntoView({ behavior: "smooth" });
     }
   };
+
+  if (!authToken) {
+    return <LoginGate onAuthenticated={loginSuccess} />;
+  }
 
   return (
     <div className={`min-h-screen bg-[#090a0d] text-zinc-100 ${hasCritical ? "critical-vignette" : ""}`}>
@@ -345,6 +356,20 @@ export default function App() {
               className="rounded-lg border border-white/[0.08] bg-[#101218] p-1.5 text-zinc-400 hover:text-white"
             >
               {soundEnabled ? <Volume2 className="h-3.5 w-3.5 text-zinc-100" /> : <VolumeX className="h-3.5 w-3.5" />}
+            </button>
+
+            <button
+              onClick={() => {
+                stopDemo();
+                logout();
+              }}
+              title={`Signed in as ${authUser?.display_name || authUser?.username || "User"} — Sign out`}
+              className="flex items-center gap-1.5 rounded-lg border border-white/[0.08] bg-[#101218] px-2.5 py-1.5 text-xs text-zinc-300 hover:border-white/25 hover:text-white"
+            >
+              <span className="hidden xl:inline font-mono-num text-[11px] text-zinc-400">
+                {authUser?.username}
+              </span>
+              <LogOut className="h-3.5 w-3.5" />
             </button>
           </div>
         </div>

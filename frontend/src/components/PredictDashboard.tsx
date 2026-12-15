@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { Activity, Cpu, IndianRupee, Play, RefreshCw, Sliders } from "lucide-react";
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { authFetch } from "../apiClient";
 import { UserRole } from "../types";
 
 interface Props {
@@ -134,14 +135,14 @@ export const PredictDashboard: React.FC<Props> = ({ role }) => {
   const [training, setTraining] = useState(false);
 
   const loadModelInfo = async () => {
-    const res = await fetch("/api/model/info");
+    const res = await authFetch("/api/model/info");
     if (res.ok) setModelInfo(await res.json());
   };
 
   const runPredict = async (payload = form) => {
     setLoading(true);
     try {
-      const res = await fetch("/api/predict", {
+      const res = await authFetch("/api/predict", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ...payload, role }),
@@ -155,7 +156,7 @@ export const PredictDashboard: React.FC<Props> = ({ role }) => {
   const handleRetrain = async () => {
     setTraining(true);
     try {
-      const res = await fetch("/api/model/train", { method: "POST" });
+      const res = await authFetch("/api/model/train", { method: "POST" });
       if (res.ok) {
         const data = await res.json();
         setModelInfo(data.model_info);
