@@ -489,8 +489,13 @@ def run_backtest(
 
 
 def _load_bundle() -> dict[str, Any]:
-    if not MODEL_PATH.exists():
-        train_and_evaluate()
+    if MODEL_PATH.exists():
+        try:
+            with open(MODEL_PATH, "rb") as f:
+                return pickle.load(f)
+        except Exception:
+            pass
+    train_and_evaluate(force=True)
     with open(MODEL_PATH, "rb") as f:
         return pickle.load(f)
 
