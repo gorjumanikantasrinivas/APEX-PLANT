@@ -24,4 +24,4 @@ COPY --from=frontend-builder /app/frontend/dist ./frontend/dist
 RUN python -m backend.data_gen && python -m backend.risk_engine
 
 EXPOSE 8000
-CMD ["sh", "-c", "uvicorn backend.api:app --host 0.0.0.0 --port ${PORT:-8000}"]
+CMD ["sh", "-c", "uvicorn backend.api:app --host 0.0.0.0 --port ${PORT:-8000} --workers 1"]

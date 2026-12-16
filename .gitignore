@@ -3,6 +3,7 @@ __pycache__/
 *.py[cod]
 *.db
 *.sqlite
+*.tsbuildinfo
 node_modules/
 frontend/dist/
 .venv/
