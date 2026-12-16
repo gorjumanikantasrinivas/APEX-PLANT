@@ -9,7 +9,7 @@
 
 ## Screenshots
 
-> Add your screenshots inside [`docs/screenshots/`](docs/screenshots/) using the filenames below and push to GitHub—they will render automatically here.
+> Add your screenshots inside `docs/screenshots/` using the filenames below (or drag-and-drop images directly into GitHub's README editor).
 
 ### 1. Secure Role-Based Login & 3D WebGL Digital Twin Hero
 | Sign-In Gate | Interactive 3D Plant Hero (Three.js) |
