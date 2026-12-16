@@ -12,21 +12,15 @@
 > Add your screenshots inside `docs/screenshots/` using the filenames below (or drag-and-drop images directly into GitHub's README editor).
 
 ### 1. Secure Role-Based Login & 3D WebGL Digital Twin Hero
-| Sign-In Gate | Interactive 3D Plant Hero (Three.js) |
-|---|---|
-| ![Login Gate](docs/screenshots/01-login.png) | ![3D WebGL Plant Hero](docs/screenshots/02-3d-twin-hero.png) |
+<img width="1901" height="855" alt="image" src="https://github.com/user-attachments/assets/09b64d5e-ceb6-44e1-aadd-1b246bbc0202" />
 
 ### 2. Live 4-Line Operations Floor & Explainable Alert Drawer
 | 4-Line Cell Grid & Prioritized Risk Feed | Alert Drawer, Forecast Cone & Drag What-If |
-|---|---|
-| ![Operations Floor](docs/screenshots/03-operations-floor.png) | ![Alert Drawer and What-If](docs/screenshots/04-alert-drawer-whatif.png) |
+<img width="1910" height="850" alt="image" src="https://github.com/user-attachments/assets/82e73f8c-10bc-4043-928e-0eaa3bf0661a" />
 
 ### 3. Live ML Predictor Lab & Verified 75-Day Backtest
 | Interactive ML Predictor Sandbox | 24h Risk Matrix & Backtest Proof |
-|---|---|
-| ![ML Predictor Dashboard](docs/screenshots/05-ml-predictor.png) | ![Backtest Metrics](docs/screenshots/06-backtest-metrics.png) |
-
----
+<img width="1917" height="853" alt="image" src="https://github.com/user-attachments/assets/8dd043f1-923e-4c06-95a9-05c70fd168ee" />
 
 ## Why APEX TWIN?
 
