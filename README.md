@@ -12,7 +12,8 @@
 > Add your screenshots inside `docs/screenshots/` using the filenames below (or drag-and-drop images directly into GitHub's README editor).
 
 ### 1. Secure Role-Based Login & 3D WebGL Digital Twin Hero
-<img width="1901" height="855" alt="image" src="https://github.com/user-attachments/assets/09b64d5e-ceb6-44e1-aadd-1b246bbc0202" />
+<img width="1867" height="843" alt="image" src="https://github.com/user-attachments/assets/d99f2130-f395-42bc-819a-4409c07c594d" />
+
 
 ### 2. Live 4-Line Operations Floor & Explainable Alert Drawer
 | 4-Line Cell Grid & Prioritized Risk Feed | Alert Drawer, Forecast Cone & Drag What-If |
